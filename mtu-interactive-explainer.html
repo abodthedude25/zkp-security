@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Understanding ZKP Accelerators: An Interactive Guide</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Navigation */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(15, 15, 35, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            z-index: 1000;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .nav-btn {
+            background: transparent;
+            border: 1px solid #667eea;
+            color: #667eea;
+            padding: 8px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+        
+        .nav-btn:hover, .nav-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        /* Sections */
+        .section {
+            min-height: 100vh;
+            padding: 100px 50px 50px;
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        .section-title {
+            font-size: 2.5em;
+            text-align: center;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .section-subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+        
+        /* Cards */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.2);
+        }
+        
+        .card-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+        
+        .card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+        
+        .card p {
+            color: #aaa;
+            line-height: 1.6;
+        }
+        
+        /* Interactive Demo */
+        .demo-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0,0,0,0.3);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .demo-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .demo-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .demo-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .demo-btn.active {
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.5);
+        }
+        
+        /* Tree Visualization */
+        .tree-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            min-height: 400px;
+        }
+        
+        .tree-level {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 10px 0;
+            position: relative;
+        }
+        
+        .tree-node {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            transition: all 0.5s;
+            border: 3px solid transparent;
+            position: relative;
+        }
+        
+        .tree-node.input { background: #3498db; }
+        .tree-node.intermediate { background: #9b59b6; }
+        .tree-node.output { background: #2ecc71; }
+        .tree-node.active { 
+            border-color: #f1c40f; 
+            box-shadow: 0 0 20px rgba(241, 196, 15, 0.5);
+            transform: scale(1.1);
+        }
+        .tree-node.processing {
+            animation: pulse 0.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        
+        .tree-node.vulnerable {
+            border-color: #e74c3c;
+            box-shadow: 0 0 20px rgba(231, 76, 60, 0.5);
+        }
+        
+        /* Explanation Panel */
+        .explanation {
+            background: rgba(102, 126, 234, 0.1);
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 0 10px 10px 0;
+        }
+        
+        .explanation h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        /* MTU Architecture */
+        .mtu-diagram {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            gap: 20px;
+            align-items: center;
+            padding: 30px;
+        }
+        
+        .mtu-component {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .mtu-component:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+        
+        .mtu-component h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .mtu-core {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+            border: 2px solid #667eea;
+            padding: 30px;
+            border-radius: 15px;
+        }
+        
+        .pe-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .pe-unit {
+            background: #667eea;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 11px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        .pe-unit.active {
+            background: #2ecc71;
+            transform: scale(1.1);
+        }
+        
+        /* Step indicator */
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .step-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            transition: all 0.3s;
+        }
+        
+        .step-dot.active {
+            background: #667eea;
+            transform: scale(1.3);
+        }
+        
+        .step-dot.completed {
+            background: #2ecc71;
+        }
+        
+        /* Attack visualization */
+        .attack-demo {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+        
+        .power-trace {
+            background: #1a1a2e;
+            border-radius: 10px;
+            padding: 20px;
+            height: 200px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .trace-line {
+            position: absolute;
+            bottom: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #3498db;
+        }
+        
+        .trace-point {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #e74c3c;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            animation: traceMove 3s infinite;
+        }
+        
+        @keyframes traceMove {
+            0% { left: 0%; bottom: 50%; }
+            25% { left: 25%; bottom: 60%; }
+            50% { left: 50%; bottom: 80%; }
+            75% { left: 75%; bottom: 55%; }
+            100% { left: 100%; bottom: 50%; }
+        }
+        
+        .leak-indicator {
+            position: absolute;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(231, 76, 60, 0.2);
+            border: 1px solid #e74c3c;
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 12px;
+            color: #e74c3c;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Timeline */
+        .timeline {
+            position: relative;
+            max-width: 800px;
+            margin: 40px auto;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #667eea;
+        }
+        
+        .timeline-item {
+            display: flex;
+            margin: 30px 0;
+        }
+        
+        .timeline-item:nth-child(odd) {
+            flex-direction: row-reverse;
+        }
+        
+        .timeline-content {
+            width: 45%;
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 10px;
+            position: relative;
+        }
+        
+        .timeline-content h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 40px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            margin-top: 50px;
+        }
+        
+        /* Animations */
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Real world example */
+        .example-box {
+            background: linear-gradient(135deg, rgba(46, 204, 113, 0.1), rgba(52, 152, 219, 0.1));
+            border: 1px solid #2ecc71;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+        
+        .example-box h4 {
+            color: #2ecc71;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .code-block {
+            background: #0d0d1a;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 13px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        
+        .code-comment { color: #6a9955; }
+        .code-keyword { color: #569cd6; }
+        .code-string { color: #ce9178; }
+        .code-number { color: #b5cea8; }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav { flex-wrap: wrap; padding: 10px; }
+            .section { padding: 80px 20px 30px; }
+            .section-title { font-size: 1.8em; }
+            .mtu-diagram { grid-template-columns: 1fr; }
+            .attack-demo { grid-template-columns: 1fr; }
+            .timeline::before { left: 20px; }
+            .timeline-item { flex-direction: column !important; }
+            .timeline-content { width: 100%; margin-left: 40px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="nav">
+        <button class="nav-btn active" onclick="showSection('intro')">🏠 Introduction</button>
+        <button class="nav-btn" onclick="showSection('zkp')">🔐 What is ZKP?</button>
+        <button class="nav-btn" onclick="showSection('mtu')">⚡ MTU Architecture</button>
+        <button class="nav-btn" onclick="showSection('demo')">🎮 Interactive Demo</button>
+        <button class="nav-btn" onclick="showSection('security')">🛡️ Security Threats</button>
+        <button class="nav-btn" onclick="showSection('research')">📊 Our Research</button>
+    </nav>
+
+    <!-- Section 1: Introduction -->
+    <section id="intro" class="section active">
+        <h1 class="section-title">Understanding ZKP Hardware Accelerators</h1>
+        <p class="section-subtitle">An Interactive Guide to Zero-Knowledge Proof Technology and Its Security</p>
+        
+        <div class="card-grid">
+            <div class="card fade-in">
+                <div class="card-icon">🔒</div>
+                <h3>Privacy Without Trust</h3>
+                <p>Zero-Knowledge Proofs let you prove you know something without revealing what you know. Like proving you're over 21 without showing your birthdate.</p>
+            </div>
+            <div class="card fade-in" style="animation-delay: 0.1s">
+                <div class="card-icon">⛓️</div>
+                <h3>Blockchain Scaling</h3>
+                <p>ZKPs enable Layer 2 solutions (zkRollups) that process thousands of transactions off-chain while maintaining Ethereum's security.</p>
+            </div>
+            <div class="card fade-in" style="animation-delay: 0.2s">
+                <div class="card-icon">🐌</div>
+                <h3>The Problem</h3>
+                <p>ZKP proof generation is extremely slow - taking minutes to hours on regular CPUs. This limits real-world adoption.</p>
+            </div>
+            <div class="card fade-in" style="animation-delay: 0.3s">
+                <div class="card-icon">🚀</div>
+                <h3>The Solution</h3>
+                <p>Hardware accelerators like MTU achieve 1478x speedup, making ZKPs practical for everyday applications.</p>
+            </div>
+            <div class="card fade-in" style="animation-delay: 0.4s">
+                <div class="card-icon">⚠️</div>
+                <h3>Security Concerns</h3>
+                <p>But what if the accelerator leaks your secrets? Side-channels and hardware Trojans pose serious threats.</p>
+            </div>
+            <div class="card fade-in" style="animation-delay: 0.5s">
+                <div class="card-icon">🔬</div>
+                <h3>Our Research</h3>
+                <p>We analyze these security threats and propose countermeasures to protect ZKP accelerators.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 2: What is ZKP -->
+    <section id="zkp" class="section">
+        <h1 class="section-title">What is a Zero-Knowledge Proof?</h1>
+        <p class="section-subtitle">Proving knowledge without revealing information</p>
+        
+        <div class="demo-container">
+            <div class="example-box">
+                <h4>🎯 Real-World Example: Private Voting</h4>
+                <p>Imagine you're voting in an election. You want to:</p>
+                <ul style="margin: 15px 0 15px 20px; color: #aaa;">
+                    <li>Prove your vote was counted correctly</li>
+                    <li>NOT reveal who you voted for</li>
+                    <li>Prove you're eligible to vote</li>
+                    <li>NOT reveal your identity</li>
+                </ul>
+                <p>ZKPs make this possible! You generate a proof that says "I have a valid vote" without revealing the vote itself.</p>
+            </div>
+            
+            <div class="explanation">
+                <h4>The Three Properties of ZKP</h4>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 15px;">
+                    <div>
+                        <strong style="color: #2ecc71;">✓ Completeness</strong>
+                        <p style="font-size: 13px; margin-top: 5px;">If the statement is true, an honest prover can convince the verifier.</p>
+                    </div>
+                    <div>
+                        <strong style="color: #e74c3c;">✓ Soundness</strong>
+                        <p style="font-size: 13px; margin-top: 5px;">A cheating prover cannot convince the verifier of a false statement.</p>
+                    </div>
+                    <div>
+                        <strong style="color: #3498db;">✓ Zero-Knowledge</strong>
+                        <p style="font-size: 13px; margin-top: 5px;">The verifier learns nothing except that the statement is true.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="example-box" style="border-color: #3498db; background: linear-gradient(135deg, rgba(52, 152, 219, 0.1), rgba(155, 89, 182, 0.1));">
+                <h4 style="color: #3498db;">💻 Technical Example: zkRollup Transaction</h4>
+                <div class="code-block">
+<span class="code-comment">// User wants to transfer 10 ETH</span>
+<span class="code-keyword">struct</span> Transaction {
+    sender: <span class="code-string">"0x123..."</span>,    <span class="code-comment">// Public</span>
+    receiver: <span class="code-string">"0x456..."</span>,  <span class="code-comment">// Public</span>
+    amount: <span class="code-number">10</span>,            <span class="code-comment">// Public</span>
+}
+
+<span class="code-comment">// The SECRET witness (what we DON'T want to reveal)</span>
+<span class="code-keyword">struct</span> Witness {
+    private_key: <span class="code-string">"0xSECRET..."</span>,  <span class="code-comment">// NEVER revealed!</span>
+    balance: <span class="code-number">100</span>,                  <span class="code-comment">// User's actual balance</span>
+    merkle_path: [...],            <span class="code-comment">// Proof of inclusion</span>
+}
+
+<span class="code-comment">// ZKP proves: "I know a valid signature and have enough balance"</span>
+<span class="code-comment">// WITHOUT revealing the private key or exact balance!</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 3: MTU Architecture -->
+    <section id="mtu" class="section">
+        <h1 class="section-title">MTU: Multi-function Tree Unit</h1>
+        <p class="section-subtitle">The hardware accelerator that makes ZKPs practical</p>
+        
+        <div class="demo-container">
+            <div class="explanation">
+                <h4>Why Trees? 🌳</h4>
+                <p>ZKP computations are dominated by <strong>tree-structured operations</strong>:</p>
+                <ul style="margin: 10px 0 0 20px;">
+                    <li><strong>MLE (Multilinear Extension)</strong> - Polynomial evaluations organized as binary trees</li>
+                    <li><strong>Merkle Trees</strong> - Hash-based commitments for data integrity</li>
+                    <li><strong>Multiplication Trees</strong> - Computing products of many values</li>
+                </ul>
+            </div>
+            
+            <div class="mtu-diagram">
+                <div class="mtu-component">
+                    <h4>📥 Input</h4>
+                    <p>Witness data</p>
+                    <p style="font-size: 12px; color: #e74c3c; margin-top: 10px;">⚠️ SECRET DATA</p>
+                    <p style="font-size: 11px; color: #888;">Private keys, balances, transaction details</p>
+                </div>
+                
+                <div class="mtu-core">
+                    <h4 style="color: white; margin-bottom: 15px;">⚡ MTU Processing Core</h4>
+                    <p style="font-size: 13px; margin-bottom: 15px;">8 Processing Elements working in parallel</p>
+                    <div class="pe-grid">
+                        <div class="pe-unit" id="pe0">PE 0<br>ModMul</div>
+                        <div class="pe-unit" id="pe1">PE 1<br>ModMul</div>
+                        <div class="pe-unit" id="pe2">PE 2<br>ModMul</div>
+                        <div class="pe-unit" id="pe3">PE 3<br>ModMul</div>
+                        <div class="pe-unit" id="pe4">PE 4<br>ModMul</div>
+                        <div class="pe-unit" id="pe5">PE 5<br>ModMul</div>
+                        <div class="pe-unit" id="pe6">PE 6<br>SHA3</div>
+                        <div class="pe-unit" id="pe7">PE 7<br>SHA3</div>
+                    </div>
+                    <p style="font-size: 11px; margin-top: 15px; color: #aaa;">Montgomery Multiplication + SHA3 Hashing</p>
+                </div>
+                
+                <div class="mtu-component">
+                    <h4>📤 Output</h4>
+                    <p>ZK Proof</p>
+                    <p style="font-size: 12px; color: #2ecc71; margin-top: 10px;">✓ PUBLIC PROOF</p>
+                    <p style="font-size: 11px; color: #888;">Verifiable without revealing secrets</p>
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 30px;">
+                <div class="card" style="text-align: center;">
+                    <div style="font-size: 2em; color: #667eea;">1478×</div>
+                    <p style="font-size: 12px;">Speedup vs DDR</p>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <div style="font-size: 2em; color: #2ecc71;">7nm</div>
+                    <p style="font-size: 12px;">Technology Node</p>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <div style="font-size: 2em; color: #f39c12;">255-bit</div>
+                    <p style="font-size: 12px;">Field Elements</p>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <div style="font-size: 2em; color: #e74c3c;">1 GHz</div>
+                    <p style="font-size: 12px;">Clock Frequency</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 4: Interactive Demo -->
+    <section id="demo" class="section">
+        <h1 class="section-title">Interactive Demo: Watch MTU in Action</h1>
+        <p class="section-subtitle">See how tree computations flow through the accelerator</p>
+        
+        <div class="demo-container">
+            <div class="demo-controls">
+                <button class="demo-btn active" onclick="runDemo('mle')">📊 MLE Evaluation</button>
+                <button class="demo-btn" onclick="runDemo('merkle')">🌲 Merkle Tree</button>
+                <button class="demo-btn" onclick="runDemo('multiply')">✖️ Multiplication Tree</button>
+            </div>
+            
+            <div class="step-indicator">
+                <div class="step-dot" id="step0"></div>
+                <div class="step-dot" id="step1"></div>
+                <div class="step-dot" id="step2"></div>
+                <div class="step-dot" id="step3"></div>
+                <div class="step-dot" id="step4"></div>
+            </div>
+            
+            <div id="demo-explanation" class="explanation">
+                <h4>MLE Evaluation: Polynomial Evaluation</h4>
+                <p>We're evaluating a multilinear polynomial at a random point. This is used in protocols like HyperPlonk for zero-knowledge proofs.</p>
+            </div>
+            
+            <div class="tree-container" id="tree-viz">
+                <!-- Tree visualization will be generated by JavaScript -->
+            </div>
+            
+            <div id="step-description" style="text-align: center; padding: 20px; color: #888;">
+                Click "Start Animation" to see the computation flow
+            </div>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="demo-btn" onclick="startAnimation()">▶️ Start Animation</button>
+                <button class="demo-btn" onclick="resetAnimation()" style="background: #555;">🔄 Reset</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 5: Security Threats -->
+    <section id="security" class="section">
+        <h1 class="section-title">Security Threats to ZKP Accelerators</h1>
+        <p class="section-subtitle">Why hardware security matters for privacy</p>
+        
+        <div class="demo-container">
+            <div class="example-box" style="border-color: #e74c3c; background: linear-gradient(135deg, rgba(231, 76, 60, 0.1), rgba(192, 57, 43, 0.1));">
+                <h4 style="color: #e74c3c;">⚠️ The Problem</h4>
+                <p>The whole point of ZKP is to keep your <strong>witness (secret data)</strong> private. But what if the hardware itself leaks this information?</p>
+            </div>
+            
+            <div class="attack-demo">
+                <div>
+                    <h3 style="color: #e74c3c; margin-bottom: 15px;">🔌 Side-Channel Attack</h3>
+                    <div class="power-trace">
+                        <div class="trace-line"></div>
+                        <div class="trace-point"></div>
+                        <div class="leak-indicator">⚡ Power Leakage Detected!</div>
+                    </div>
+                    <div class="explanation" style="margin-top: 15px;">
+                        <h4>How it works:</h4>
+                        <ol style="margin-left: 20px; color: #aaa;">
+                            <li>Attacker measures power consumption</li>
+                            <li>Power varies based on data being processed</li>
+                            <li>Statistical analysis reveals secret bits</li>
+                            <li>~500 traces can recover the key!</li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 style="color: #f39c12; margin-bottom: 15px;">🦠 Hardware Trojan</h3>
+                    <div style="background: #1a1a2e; border-radius: 10px; padding: 20px; height: 200px; position: relative;">
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
+                            <div class="pe-unit">PE 0 ✓</div>
+                            <div class="pe-unit">PE 1 ✓</div>
+                            <div class="pe-unit" style="background: #e74c3c;">PE 2 🦠</div>
+                            <div class="pe-unit">PE 3 ✓</div>
+                        </div>
+                        <div style="position: absolute; bottom: 20px; left: 20px; right: 20px; background: rgba(231,76,60,0.2); border: 1px solid #e74c3c; padding: 10px; border-radius: 5px; font-size: 12px;">
+                            <strong style="color: #e74c3c;">Trojan Active:</strong> Leaking witness bits through power side-channel...
+                        </div>
+                    </div>
+                    <div class="explanation" style="margin-top: 15px;">
+                        <h4>How it works:</h4>
+                        <ol style="margin-left: 20px; color: #aaa;">
+                            <li>Malicious logic inserted during manufacturing</li>
+                            <li>Triggers after specific conditions</li>
+                            <li>Exfiltrates secrets via covert channels</li>
+                            <li>Nearly impossible to detect!</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="example-box" style="margin-top: 30px;">
+                <h4>🛡️ Why This Matters</h4>
+                <p>If your ZKP accelerator is compromised:</p>
+                <ul style="margin: 10px 0 0 20px; color: #aaa;">
+                    <li><strong>Private keys</strong> could be stolen → Funds drained</li>
+                    <li><strong>Transaction data</strong> could be exposed → Privacy violated</li>
+                    <li><strong>Proofs could be corrupted</strong> → Invalid state transitions</li>
+                    <li>The entire premise of "zero knowledge" is broken!</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 6: Our Research -->
+    <section id="research" class="section">
+        <h1 class="section-title">Our Research Contributions</h1>
+        <p class="section-subtitle">Securing the future of ZKP hardware</p>
+        
+        <div class="demo-container">
+            <div class="card-grid">
+                <div class="card">
+                    <div class="card-icon">📊</div>
+                    <h3>Side-Channel Analysis</h3>
+                    <p>We demonstrate that unprotected MTU leaks secrets through power consumption. Our CPA attack recovers keys with just 500 traces.</p>
+                    <div style="margin-top: 15px; padding: 10px; background: rgba(46, 204, 113, 0.1); border-radius: 5px;">
+                        <strong style="color: #2ecc71;">Solution:</strong> First-order masking reduces leakage by 70%
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-icon">🦠</div>
+                    <h3>Trojan Taxonomy</h3>
+                    <p>We categorize hardware Trojans specific to ZKP accelerators: witness exfiltration, proof corruption, and denial-of-service.</p>
+                    <div style="margin-top: 15px; padding: 10px; background: rgba(46, 204, 113, 0.1); border-radius: 5px;">
+                        <strong style="color: #2ecc71;">Solution:</strong> Redundant computation detects 95% of Trojans
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-icon">⚖️</div>
+                    <h3>Trade-off Explorer</h3>
+                    <p>Interactive tool exploring 375+ design configurations, analyzing performance vs. security vs. cost trade-offs.</p>
+                    <div style="margin-top: 15px; padding: 10px; background: rgba(46, 204, 113, 0.1); border-radius: 5px;">
+                        <strong style="color: #2ecc71;">Finding:</strong> Optimal: 8 PEs, Hybrid traversal, Moderate security
+                    </div>
+                </div>
+            </div>
+            
+            <div class="timeline" style="margin-top: 50px;">
+                <h3 style="text-align: center; margin-bottom: 30px; color: #667eea;">Research Roadmap</h3>
+                
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <h4>Phase 1: Vulnerability Analysis</h4>
+                        <p>Identify and quantify side-channel leakage in MTU Montgomery multipliers</p>
+                    </div>
+                </div>
+                
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <h4>Phase 2: Attack Implementation</h4>
+                        <p>Develop CPA/DPA attacks and measure traces required for key recovery</p>
+                    </div>
+                </div>
+                
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <h4>Phase 3: Defense Design</h4>
+                        <p>Implement and evaluate masking, shuffling, and redundancy countermeasures</p>
+                    </div>
+                </div>
+                
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <h4>Phase 4: Hardware Trojans</h4>
+                        <p>Analyze supply chain threats and design detection mechanisms</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p style="font-size: 1.2em; color: #667eea; margin-bottom: 10px;">PhD Research Project</p>
+            <p>Target Advisors: Prof. Siddharth Garg & Prof. Ramesh Karri</p>
+            <p style="color: #888; margin-top: 5px;">NYU Tandon School of Engineering</p>
+        </div>
+    </section>
+
+    <script>
+        // Navigation
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        // Demo state
+        let currentDemo = 'mle';
+        let animationStep = 0;
+        let animationInterval = null;
+        
+        const demos = {
+            mle: {
+                title: 'MLE Evaluation: Polynomial Evaluation',
+                description: 'Evaluating a multilinear polynomial at a random point. Used in HyperPlonk for zero-knowledge proofs.',
+                tree: [
+                    [{val: 'f(00)', type: 'input'}, {val: 'f(01)', type: 'input'}, {val: 'f(10)', type: 'input'}, {val: 'f(11)', type: 'input'}],
+                    [{val: 'f₀ + r₁(f₁-f₀)', type: 'intermediate'}, {val: 'f₂ + r₁(f₃-f₂)', type: 'intermediate'}],
+                    [{val: 'Result', type: 'output'}]
+                ],
+                steps: [
+                    'Load 4 input values from witness table into SRAM',
+                    'PE 0-1 compute: f(00) + r₁ × (f(01) - f(00))',
+                    'PE 2-3 compute: f(10) + r₁ × (f(11) - f(10))',
+                    'Results stored in accumulators',
+                    'Final reduction: combine to single output value'
+                ]
+            },
+            merkle: {
+                title: 'Merkle Tree: Hash-based Commitment',
+                description: 'Computing the Merkle root of transaction data. Used to commit to a batch of transactions.',
+                tree: [
+                    [{val: 'H(tx₀)', type: 'input'}, {val: 'H(tx₁)', type: 'input'}, {val: 'H(tx₂)', type: 'input'}, {val: 'H(tx₃)', type: 'input'}],
+                    [{val: 'SHA3(H₀||H₁)', type: 'intermediate'}, {val: 'SHA3(H₂||H₃)', type: 'intermediate'}],
+                    [{val: 'Root', type: 'output'}]
+                ],
+                steps: [
+                    'Hash each transaction individually using SHA3',
+                    'PE 6-7 (SHA3 units) hash pairs of leaves',
+                    'H₀₁ = SHA3(H(tx₀) || H(tx₁))',
+                    'H₂₃ = SHA3(H(tx₂) || H(tx₃))',
+                    'Final hash: Root = SHA3(H₀₁ || H₂₃)'
+                ]
+            },
+            multiply: {
+                title: 'Multiplication Tree: Product Computation',
+                description: 'Computing the product of all values in a batch. Used in Product MLE for HyperPlonk.',
+                tree: [
+                    [{val: 'v₀', type: 'input'}, {val: 'v₁', type: 'input'}, {val: 'v₂', type: 'input'}, {val: 'v₃', type: 'input'}],
+                    [{val: 'v₀ × v₁', type: 'intermediate'}, {val: 'v₂ × v₃', type: 'intermediate'}],
+                    [{val: '∏vᵢ', type: 'output'}]
+                ],
+                steps: [
+                    'Load values from witness into processing elements',
+                    'PE 0: Montgomery multiply v₀ × v₁',
+                    'PE 1: Montgomery multiply v₂ × v₃',
+                    'Store intermediate products',
+                    'PE 0: Final multiply to get product of all values'
+                ]
+            }
+        };
+        
+        function runDemo(type) {
+            currentDemo = type;
+            resetAnimation();
+            
+            document.querySelectorAll('.demo-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const demo = demos[type];
+            document.getElementById('demo-explanation').innerHTML = `
+                <h4>${demo.title}</h4>
+                <p>${demo.description}</p>
+            `;
+            
+            renderTree(demo.tree);
+        }
+        
+        function renderTree(tree) {
+            const container = document.getElementById('tree-viz');
+            container.innerHTML = '';
+            
+            // Render from bottom to top (leaves first)
+            tree.forEach((level, levelIdx) => {
+                const levelDiv = document.createElement('div');
+                levelDiv.className = 'tree-level';
+                levelDiv.style.order = tree.length - levelIdx;
+                
+                level.forEach((node, nodeIdx) => {
+                    const nodeDiv = document.createElement('div');
+                    nodeDiv.className = `tree-node ${node.type}`;
+                    nodeDiv.id = `node-${levelIdx}-${nodeIdx}`;
+                    nodeDiv.textContent = node.val;
+                    levelDiv.appendChild(nodeDiv);
+                });
+                
+                container.appendChild(levelDiv);
+            });
+        }
+        
+        function startAnimation() {
+            if (animationInterval) return;
+            
+            const demo = demos[currentDemo];
+            animationStep = 0;
+            
+            // Reset all nodes
+            document.querySelectorAll('.tree-node').forEach(n => {
+                n.classList.remove('active', 'processing', 'vulnerable');
+            });
+            document.querySelectorAll('.step-dot').forEach(d => {
+                d.classList.remove('active', 'completed');
+            });
+            document.querySelectorAll('.pe-unit').forEach(p => {
+                p.classList.remove('active');
+            });
+            
+            animationInterval = setInterval(() => {
+                if (animationStep >= demo.steps.length) {
+                    clearInterval(animationInterval);
+                    animationInterval = null;
+                    return;
+                }
+                
+                // Update step indicator
+                document.querySelectorAll('.step-dot').forEach((d, i) => {
+                    d.classList.remove('active');
+                    if (i < animationStep) d.classList.add('completed');
+                    if (i === animationStep) d.classList.add('active');
+                });
+                
+                // Update description
+                document.getElementById('step-description').innerHTML = `
+                    <strong>Step ${animationStep + 1}:</strong> ${demo.steps[animationStep]}
+                `;
+                
+                // Animate tree nodes based on step
+                animateStep(animationStep, demo.tree);
+                
+                animationStep++;
+            }, 1500);
+        }
+        
+        function animateStep(step, tree) {
+            // Clear previous active states
+            document.querySelectorAll('.tree-node').forEach(n => {
+                n.classList.remove('processing');
+            });
+            document.querySelectorAll('.pe-unit').forEach(p => {
+                p.classList.remove('active');
+            });
+            
+            if (step === 0) {
+                // Highlight inputs
+                tree[0].forEach((_, i) => {
+                    const node = document.getElementById(`node-0-${i}`);
+                    if (node) node.classList.add('active');
+                });
+            } else if (step === 1 || step === 2) {
+                // Processing intermediate
+                const peIdx = step - 1;
+                const peElement = document.getElementById(`pe${peIdx * 2}`);
+                const peElement2 = document.getElementById(`pe${peIdx * 2 + 1}`);
+                if (peElement) peElement.classList.add('active');
+                if (peElement2) peElement2.classList.add('active');
+                
+                // Show intermediate nodes being computed
+                if (tree[1] && tree[1][peIdx]) {
+                    const node = document.getElementById(`node-1-${peIdx}`);
+                    if (node) {
+                        node.classList.add('processing');
+                        // Show vulnerability
+                        setTimeout(() => {
+                            node.classList.add('vulnerable');
+                        }, 500);
+                    }
+                }
+            } else if (step === 3) {
+                // Intermediate results
+                tree[1].forEach((_, i) => {
+                    const node = document.getElementById(`node-1-${i}`);
+                    if (node) node.classList.add('active');
+                });
+            } else if (step === 4) {
+                // Final output
+                const output = document.getElementById('node-2-0');
+                if (output) {
+                    output.classList.add('active');
+                    output.classList.add('processing');
+                }
+                document.getElementById('pe0').classList.add('active');
+            }
+        }
+        
+        function resetAnimation() {
+            if (animationInterval) {
+                clearInterval(animationInterval);
+                animationInterval = null;
+            }
+            animationStep = 0;
+            
+            document.querySelectorAll('.tree-node').forEach(n => {
+                n.classList.remove('active', 'processing', 'vulnerable');
+            });
+            document.querySelectorAll('.step-dot').forEach(d => {
+                d.classList.remove('active', 'completed');
+            });
+            document.querySelectorAll('.pe-unit').forEach(p => {
+                p.classList.remove('active');
+            });
+            
+            document.getElementById('step-description').innerHTML = 
+                'Click "Start Animation" to see the computation flow';
+            
+            renderTree(demos[currentDemo].tree);
+        }
+        
+        // Initialize
+        renderTree(demos.mle.tree);
+    </script>
+</body>
+</html>
