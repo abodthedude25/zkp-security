@@ -1,7 +1,7 @@
 # ZKP Accelerator Security Research Projects
 
 PhD Research Projects for NYU Tandon Application
-Target Advisors: Prof. Siddharth Garg & Prof. Ramesh Karri
+Target Advisors: Prof. Siddharth Garg & Prof. Ramesh Karri & Prof. Brandon Reagen
 
 ## Overview
 
